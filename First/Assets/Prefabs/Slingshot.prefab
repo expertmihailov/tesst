@@ -57,10 +57,10 @@ MonoBehaviour:
   launchPoint: {fileID: 2412541608342134116}
   maxDragDistance: 2
   launchForce: 12
-  reloadDelay: 0.1
-  maxFlightTime: 1
+  reloadDelay: 0
+  maxFlightTime: 3
   stopSpeed: 0.2
-  launchedBirdLifetime: 2
+  launchedBirdLifetime: 100
   backBandAnchor: {fileID: 4266537656459653781}
   frontBandAnchor: {fileID: 2483978870799928607}
   backBand: {fileID: 2256947854208757966}

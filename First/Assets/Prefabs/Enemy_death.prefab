@@ -12,7 +12,6 @@ GameObject:
   - component: {fileID: 3839398746688763617}
   - component: {fileID: 5483519789723565950}
   - component: {fileID: 6248169739255713999}
-  - component: {fileID: 1800244569153061278}
   m_Layer: 0
   m_Name: Enemy_death
   m_TagString: Untagged
@@ -158,19 +157,3 @@ CircleCollider2D:
   m_CompositeOrder: 0
   m_Offset: {x: 0, y: 0}
   m_Radius: 0.5
---- !u!114 &1800244569153061278
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1644007764042753173}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 4797272cfda3f411d9aacf68ce625f84, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::Enemy
-  health: 30
-  minImpactSpeed: 2
-  damageMultiplier: 5
-  deathEffectPrefab: {fileID: 0}
