@@ -1223,9 +1223,25 @@ PrefabInstance:
       propertyPath: m_LocalEulerAnglesHint.z
       value: 0
       objectReference: {fileID: 0}
+    - target: {fileID: 551427606132060308, guid: a1e237e55a99042df9d14cb66485a25f, type: 3}
+      propertyPath: timeStep
+      value: 0.2
+      objectReference: {fileID: 0}
+    - target: {fileID: 551427606132060308, guid: a1e237e55a99042df9d14cb66485a25f, type: 3}
+      propertyPath: trajectoryLine
+      value: 
+      objectReference: {fileID: 1205724256}
+    - target: {fileID: 551427606132060308, guid: a1e237e55a99042df9d14cb66485a25f, type: 3}
+      propertyPath: trajectoryPoints
+      value: 13
+      objectReference: {fileID: 0}
     - target: {fileID: 1314421726531944050, guid: a1e237e55a99042df9d14cb66485a25f, type: 3}
       propertyPath: m_Name
       value: Slingshot
+      objectReference: {fileID: 0}
+    - target: {fileID: 1883292078527398976, guid: a1e237e55a99042df9d14cb66485a25f, type: 3}
+      propertyPath: m_RenderingLayerMask
+      value: 4294967295
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
@@ -1502,6 +1518,11 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 874874425}
   m_CullTransparentMesh: 1
+--- !u!120 &1205724256 stripped
+LineRenderer:
+  m_CorrespondingSourceObject: {fileID: 1883292078527398976, guid: a1e237e55a99042df9d14cb66485a25f, type: 3}
+  m_PrefabInstance: {fileID: 714721839}
+  m_PrefabAsset: {fileID: 0}
 --- !u!1 &1403233943
 GameObject:
   m_ObjectHideFlags: 0
