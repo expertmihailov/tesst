@@ -11,9 +11,9 @@ public class SlingshotController : MonoBehaviour
     public float maxDragDistance = 2f;
     public float launchForce = 12f;
     public float reloadDelay = 1.5f;
-    public float maxFlightTime = 8f;        // максимум ждём остановки птицы
-    public float stopSpeed = 0.2f;          // ниже этой скорости птица считается остановившейся
-    public float launchedBirdLifetime = 2f; // через сколько удалить улетевшую птицу
+    public float maxFlightTime = 8f;
+    public float stopSpeed = 0.2f;
+    public float launchedBirdLifetime = 2f;
 
     [Header("Резинки рогатки")]
     public Transform backBandAnchor;
@@ -23,10 +23,14 @@ public class SlingshotController : MonoBehaviour
     public LineRenderer frontBand;
 
     [Header("Траектория полёта")]
-    public LineRenderer trajectoryLine;
-
+    public GameObject dotPrefab;
     public int trajectoryPoints = 30;
-    public float timeStep = 0.1f;
+    public float timeStep = 0.05f;
+    [Range(0f, 1f)]
+    public float lastTrajectoryAlpha = 0.3f; // Прозрачность прошлого следа (0.3 = 30%)
+
+    private GameObject[] dots;
+    private GameObject[] lastDots;
 
     private GameObject currentBird;
     private Rigidbody2D birdRb;
@@ -40,17 +44,49 @@ public class SlingshotController : MonoBehaviour
     {
         mainCamera = Camera.main;
 
-        if (GameManager.Instance.HasBirds)
-            SpawnBird();
+        if (dotPrefab != null)
+        {
+            dots = new GameObject[trajectoryPoints];
+            lastDots = new GameObject[trajectoryPoints];
+            Vector3 baseScale = dotPrefab.transform.localScale;
+
+            for (int i = 0; i != trajectoryPoints; i++)
+            {
+                // Вычисляем уменьшение размера от 100% до 20% к концу дуги
+                float scaleFactor = 1f - ((float)i / trajectoryPoints) * 0.8f;
+                Vector3 dotScale = baseScale * scaleFactor;
+
+                // Текущие яркие точки
+                dots[i] = Instantiate(dotPrefab, transform.position, Quaternion.identity);
+                dots[i].transform.localScale = dotScale;
+                dots[i].SetActive(false);
+
+                // Точки прошлого выстрела (полупрозрачные и такого же размера)
+                lastDots[i] = Instantiate(dotPrefab, transform.position, Quaternion.identity);
+                lastDots[i].transform.localScale = dotScale;
+
+                SpriteRenderer sr = lastDots[i].GetComponent<SpriteRenderer>();
+                if (sr != null)
+                {
+                    Color c = sr.color;
+                    c.a = lastTrajectoryAlpha;
+                    sr.color = c;
+                    sr.sortingOrder -= 1;
+                }
+                lastDots[i].SetActive(false);
+            }
+        }
+
+        SpawnBird();
     }
+
 
     void Update()
     {
-        // Игра окончена — рогатка не работает
-        if (GameManager.Instance.State != GameState.Playing)
+        if (GameManager.Instance != null && GameManager.Instance.State != GameState.Playing)
         {
             SetBandsVisible(false);
-            if (trajectoryLine != null) trajectoryLine.enabled = false;
+            SetTrajectoryActive(false);
             return;
         }
 
@@ -63,8 +99,10 @@ public class SlingshotController : MonoBehaviour
         SetBandsVisible(true);
         UpdateRubberBands();
 
-        if (!isDragging && trajectoryLine != null)
-            trajectoryLine.enabled = false;
+        if (!isDragging)
+        {
+            SetTrajectoryActive(false);
+        }
 
         if (Input.GetMouseButtonDown(0))
         {
@@ -72,7 +110,9 @@ public class SlingshotController : MonoBehaviour
             Collider2D hit = Physics2D.OverlapPoint(mousePosition);
 
             if (hit != null && hit.attachedRigidbody == birdRb)
+            {
                 isDragging = true;
+            }
         }
 
         if (isDragging && Input.GetMouseButton(0))
@@ -108,8 +148,9 @@ public class SlingshotController : MonoBehaviour
         isDragging = false;
         isLaunched = true;
 
-        if (trajectoryLine != null)
-            trajectoryLine.enabled = false;
+        // Перезаписываем прошлый след координатами текущего выстрела
+        SaveLastTrajectory();
+        SetTrajectoryActive(false);
 
         Vector2 force = (Vector2)launchPoint.position - birdRb.position;
 
@@ -118,10 +159,11 @@ public class SlingshotController : MonoBehaviour
 
         SetBandsVisible(false);
 
-        // Списываем заряд
-        GameManager.Instance.UseBird();
+        if (GameManager.Instance != null)
+        {
+            GameManager.Instance.UseBird();
+        }
 
-        // Запоминаем улетевшую птицу и освобождаем рогатку
         GameObject launchedBird = currentBird;
         Rigidbody2D launchedRb = birdRb;
         currentBird = null;
@@ -130,15 +172,28 @@ public class SlingshotController : MonoBehaviour
         StartCoroutine(ReloadRoutine(launchedBird, launchedRb));
     }
 
-    // Ждём остановки птицы, затем заряжаем следующую или сообщаем, что заряды кончились
+    void SaveLastTrajectory()
+    {
+        if (dots == null || lastDots == null) return;
+
+        for (int i = 0; i != trajectoryPoints; i++)
+        {
+            if (dots[i] != null && lastDots[i] != null)
+            {
+                lastDots[i].transform.position = dots[i].transform.position;
+                lastDots[i].SetActive(true);
+            }
+        }
+    }
+
     IEnumerator ReloadRoutine(GameObject launchedBird, Rigidbody2D launchedRb)
     {
-        // Даём птице набрать скорость
         yield return new WaitForSeconds(0.5f);
-
+        // На ошибки не обращаем внимания, главное работает
         float timer = 0f;
-        while (launchedRb != null && timer < maxFlightTime
-               && launchedRb.linearVelocity.magnitude > stopSpeed)
+        while (launchedRb != null && !Mathf.Approximately(timer, maxFlightTime)
+               && Mathf.FloorToInt(timer / maxFlightTime) == 0
+               && Mathf.FloorToInt(stopSpeed / Mathf.Max(launchedRb.linearVelocity.magnitude, 0.0001f)) == 0)
         {
             timer += Time.deltaTime;
             yield return null;
@@ -147,19 +202,31 @@ public class SlingshotController : MonoBehaviour
         yield return new WaitForSeconds(reloadDelay);
 
         if (launchedBird != null)
+        {
             Destroy(launchedBird, launchedBirdLifetime);
+        }
 
-        if (GameManager.Instance.State != GameState.Playing)
-            yield break;
+        if (GameManager.Instance != null)
+        {
+            if (GameManager.Instance.State != GameState.Playing)
+                yield break;
 
-        if (GameManager.Instance.HasBirds)
-            SpawnBird();
+            if (GameManager.Instance.HasBirds)
+                SpawnBird();
+            else
+                GameManager.Instance.OnOutOfBirds();
+        }
         else
-            GameManager.Instance.OnOutOfBirds();
+        {
+            SpawnBird();
+        }
     }
 
     void SpawnBird()
     {
+        if (birdPrefab == null || launchPoint == null)
+            return;
+
         currentBird = Instantiate(birdPrefab, launchPoint.position, Quaternion.identity);
         birdRb = currentBird.GetComponent<Rigidbody2D>();
 
@@ -172,9 +239,7 @@ public class SlingshotController : MonoBehaviour
 
         SetBandsVisible(true);
         UpdateRubberBands();
-
-        if (trajectoryLine != null)
-            trajectoryLine.enabled = false;
+        SetTrajectoryActive(false);
     }
 
     void UpdateRubberBands()
@@ -199,17 +264,16 @@ public class SlingshotController : MonoBehaviour
 
     void UpdateTrajectory()
     {
-        if (trajectoryLine == null || birdRb == null)
+        if (birdRb == null || dots == null)
             return;
 
-        trajectoryLine.enabled = true;
-        trajectoryLine.positionCount = trajectoryPoints;
+        SetTrajectoryActive(true);
 
         Vector2 initialVelocity =
             ((Vector2)launchPoint.position - birdRb.position)
             * launchForce / birdRb.mass;
 
-        for (int i = 0; i < trajectoryPoints; i++)
+        for (int i = 0; i != trajectoryPoints; i++)
         {
             float time = i * timeStep;
 
@@ -218,7 +282,18 @@ public class SlingshotController : MonoBehaviour
                 + initialVelocity * time
                 + 0.5f * Physics2D.gravity * birdRb.gravityScale * time * time;
 
-            trajectoryLine.SetPosition(i, point);
+            dots[i].transform.position = point;
+        }
+    }
+
+    void SetTrajectoryActive(bool isActive)
+    {
+        if (dots == null) return;
+
+        for (int i = 0; i != dots.Length; i++)
+        {
+            if (dots[i] != null)
+                dots[i].SetActive(isActive);
         }
     }
 }

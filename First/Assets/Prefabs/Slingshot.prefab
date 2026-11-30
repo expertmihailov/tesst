@@ -66,8 +66,8 @@ MonoBehaviour:
   backBand: {fileID: 2256947854208757966}
   frontBand: {fileID: 3633539657053461508}
   trajectoryLine: {fileID: 1883292078527398976}
-  trajectoryPoints: 30
-  timeStep: 0.1
+  trajectoryPoints: 3
+  timeStep: 0.2
 --- !u!1 &2794105842199688513
 GameObject:
   m_ObjectHideFlags: 0
@@ -452,7 +452,7 @@ LineRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: 2100000, guid: 0e7711903baebcf4896fbb46092134bc, type: 2}
+  - {fileID: 2100000, guid: 1fd3fdb3d1e67454daad09e0d766fe41, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
